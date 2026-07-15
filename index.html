@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>English Explorer: Days & Activities</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#146C43',
+                        secondary: '#E91E63',
+                        light: '#D8F3DC',
+                        accent: '#FFD54F',
+                        blueish: '#4FC3F7',
+                        darkbg: '#121212',
+                        darkcard: '#1E1E1E'
+                    },
+                    fontFamily: {
+                        sans: ['"Baloo 2"', 'sans-serif'],
+                        nunito: ['"Nunito"', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                        'inner-soft': 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.06)',
+                        'card': '0 8px 0 0 rgba(0,0,0,0.1)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            background-color: #D8F3DC;
+            transition: background-color 0.3s;
+        }
+        .dark body {
+            background-color: #121212;
+            color: #ffffff;
+        }
+        
+        /* Animations */
+        @keyframes bounce-slight {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-bounce-slight { animation: bounce-slight 2s infinite ease-in-out; }
+        
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .float-anim { animation: float 3s ease-in-out infinite; }
+
+        .btn-press { transition: all 0.1s; }
+        .btn-press:active {
+            transform: scale(0.95) translateY(4px);
+            box-shadow: 0 0 0 0 rgba(0,0,0,0.1);
+        }
+
+        /* Card Flip */
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        /* Game Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+        }
+        .anim-shake { animation: shake 0.5s; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .anim-pop { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .dark .glass-panel {
+            background: rgba(30, 30, 30, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #146C43; border-radius: 4px; }
+    </style>
+</head>
+<body class="text-gray-800 font-sans antialiased overflow-x-hidden selection:bg-accent selection:text-primary">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+        // ==========================================
+        // DATA & CONFIGURATION
+        // ==========================================
+        const VOCABULARY = [
+            { id: 'v1', en: 'Monday', vi: 'Thứ Hai', icon: '📅', topic: 1 },
+            { id: 'v2', en: 'Tuesday', vi: 'Thứ Ba', icon: '🗓️', topic: 1 },
+            { id: 'v3', en: 'Wednesday', vi: 'Thứ Tư', icon: '🐫', topic: 1 },
+            { id: 'v4', en: 'Thursday', vi: 'Thứ Năm', icon: '⚡', topic: 1 },
+            { id: 'v5', en: 'Friday', vi: 'Thứ Sáu', icon: '🎉', topic: 1 },
+            { id: 'v6', en: 'Saturday', vi: 'Thứ Bảy', icon: '⚽', topic: 1 },
+            { id: 'v7', en: 'Sunday', vi: 'Chủ Nhật', icon: '☀️', topic: 1 },
+            
+            { id: 'v8', en: 'do housework', vi: 'làm việc nhà', icon: '🧹', topic: 2 },
+            { id: 'v9', en: 'listen to music', vi: 'nghe nhạc', icon: '🎧', topic: 2 },
+            { id: 'v10', en: 'go to the park', vi: 'đi công viên', icon: '🌳', topic: 2 },
+            { id: 'v11', en: 'play football', vi: 'chơi bóng đá', icon: '🥅', topic: 2 },
+            { id: 'v12', en: 'go to school', vi: 'đi học', icon: '🏫', topic: 2 },
+            { id: 'v13', en: 'study at school', vi: 'học ở trường', icon: '📚', topic: 2 },
+            { id: 'v14', en: 'go swimming', vi: 'đi bơi', icon: '🏊', topic: 2 },
+            { id: 'v15', en: 'go to the bookshop', vi: 'đi hiệu sách', icon: '🏪', topic: 2 }
+        ];
+
+        const SENTENCES = [
+            { id: 's1', en: 'What day is it today?', vi: 'Hôm nay là thứ mấy?', icon: '❓', topic: 1 },
+            { id: 's2', en: "It's Wednesday.", vi: 'Hôm nay là thứ Tư.', icon: '🐫', topic: 1 },
+            { id: 's3', en: 'What do you do on Saturdays?', vi: 'Bạn làm gì vào thứ Bảy?', icon: '🤔', topic: 2 },
+            { id: 's4', en: 'I do housework.', vi: 'Tôi làm việc nhà.', icon: '🧹', topic: 2 }
+        ];
+
+        const GAMES = [
+            { id: 'g1', name: 'Memory Challenge', icon: '🧠', color: 'bg-blueish', type: 'memory' },
+            { id: 'g2', name: 'Bowling', icon: '🎳', color: 'bg-secondary', type: 'standard' },
+            { id: 'g3', name: 'Football Match', icon: '⚽', color: 'bg-primary', type: 'standard' },
+            { id: 'g4', name: 'Golf Adventure', icon: '⛳', color: 'bg-green-500', type: 'standard' },
+            { id: 'g5', name: 'Snake Ladder', icon: '🐍', color: 'bg-yellow-500', type: 'standard' },
+            { id: 'g6', name: 'Lightning Quiz', icon: '⚡', color: 'bg-purple-500', type: 'speed' },
+            { id: 'g7', name: 'Save the Forest', icon: '🌲', color: 'bg-green-700', type: 'standard' },
+            { id: 'g8', name: 'Gold Miner', icon: '⛏️', color: 'bg-yellow-600', type: 'standard' },
+            { id: 'g9', name: 'Fishing Adventure', icon: '🎣', color: 'bg-blue-400', type: 'standard' },
+            { id: 'g10', name: 'Super Brain', icon: '👑', color: 'bg-red-500', type: 'boss' }
+        ];
+
+        const shuffle = (array) => [...array].sort(() => Math.random() - 0.5);
+        
+        const generateQuestions = () => {
+            let questions = [];
+            let idCounter = 1;
+
+            VOCABULARY.forEach(v => {
+                let options = shuffle(VOCABULARY.filter(item => item.id !== v.id)).slice(0, 3).map(item => item.vi);
+                options.push(v.vi);
+                questions.push({
+                    id: idCounter++, type: 'multiple_choice', topic: v.topic,
+                    question: v.en, image: v.icon, audio: v.en,
+                    choices: shuffle(options), correctAnswer: v.vi, translation: v.vi, difficulty: 1
+                });
+
+                let optionsEn = shuffle(VOCABULARY.filter(item => item.id !== v.id)).slice(0, 3).map(item => item.en);
+                optionsEn.push(v.en);
+                questions.push({
+                    id: idCounter++, type: 'multiple_choice', topic: v.topic,
+                    question: v.vi, image: v.icon, audio: v.en,
+                    choices: shuffle(optionsEn), correctAnswer: v.en, translation: v.en, difficulty: 1
+                });
+                
+                questions.push({
+                    id: idCounter++, type: 'listening', topic: v.topic,
+                    question: 'Listen and choose', image: '🎧', audio: v.en,
+                    choices: shuffle(optionsEn), correctAnswer: v.en, translation: v.vi, difficulty: 2
+                });
+            });
+
+            SENTENCES.forEach(s => {
+                const words = s.en.replace(/[.?]/g, '').split(' ');
+                if(words.length > 2) {
+                    questions.push({
+                        id: idCounter++, type: 'sentence_order', topic: s.topic,
+                        question: s.vi, image: s.icon, audio: s.en,
+                        choices: shuffle([...words]), correctAnswer: words.join(' '), translation: s.vi, difficulty: 3
+                    });
+                }
+            });
+
+            return questions;
+        };
+
+        const QUESTION_BANK = generateQuestions();
+
+        // Khởi động load giọng nói sẵn để tránh delay
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+        }
+
+        const playAudio = (text, settings) => {
+            if (!settings.soundEffects) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); 
+                const msg = new SpeechSynthesisUtterance();
+                msg.text = text;
+                msg.lang = 'en-GB'; 
+                msg.rate = settings.voiceSpeed || 0.9; // Chậm lại chút để rõ chữ
+                msg.pitch = settings.voicePitch || 1.2; // Cao hơn để trong trẻo
+                msg.volume = 1.0; // Âm lượng tối đa
+
+                // Tìm giọng Nữ Anh-Anh (ưu tiên Google UK English Female)
+                const voices = window.speechSynthesis.getVoices();
+                const ukFemaleVoice = voices.find(v => 
+                    v.lang.startsWith('en-GB') && 
+                    (v.name.includes('Female') || v.name.includes('Google UK English Female') || v.name.includes('Hazel') || v.name.includes('Sonia'))
+                ) || voices.find(v => v.lang.startsWith('en-GB'));
+                
+                if (ukFemaleVoice) {
+                    msg.voice = ukFemaleVoice;
+                }
+
+                window.speechSynthesis.speak(msg);
+            }
+        };
+
+        const playSFX = (type, settings) => {
+            if (!settings.soundEffects) return;
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, ctx.currentTime); 
+                osc.frequency.exponentialRampToValueAtTime(1046.50, ctx.currentTime + 0.1); 
+                gain.gain.setValueAtTime(0.5, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.5, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } else if (type === 'click') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(600, ctx.currentTime);
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.05);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.05);
+            }
+        };
+
+        const AudioButton = ({ text, settings, className="" }) => (
+            <button 
+                onClick={(e) => { e.stopPropagation(); playAudio(text, settings); playSFX('click', settings); }}
+                className={`bg-blueish hover:bg-blue-400 text-white rounded-full p-2 shadow-md btn-press flex items-center justify-center ${className}`}
+                title="Nghe phát âm"
+            >
+                🔊
+            </button>
+        );
+
+        const PronunciationButton = ({ targetText, settings, className="" }) => {
+            const [isRecording, setIsRecording] = useState(false);
+            const [status, setStatus] = useState('idle'); 
+            const [transcript, setTranscript] = useState('');
+
+            const startRecording = (e) => {
+                e.stopPropagation();
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+                if (!SpeechRecognition) {
+                    alert("Trình duyệt của bạn không hỗ trợ tính năng ghi âm. Hãy dùng Google Chrome hoặc Edge.");
+                    return;
+                }
+
+                const recognition = new SpeechRecognition();
+                recognition.lang = 'en-GB'; 
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+
+                recognition.onstart = () => {
+                    setIsRecording(true);
+                    setStatus('idle');
+                    setTranscript('');
+                };
+
+                recognition.onresult = (event) => {
+                    const speechResult = event.results[0][0].transcript;
+                    setTranscript(speechResult);
+                    
+                    const cleanTarget = targetText.toLowerCase().replace(/[.,?!]/g, '').trim();
+                    const cleanResult = speechResult.toLowerCase().replace(/[.,?!]/g, '').trim();
+
+                    if (cleanResult === cleanTarget || cleanResult.includes(cleanTarget)) {
+                         setStatus('correct');
+                         playSFX('correct', settings);
+                    } else {
+                         setStatus('wrong');
+                         playSFX('wrong', settings);
+                    }
+                    setIsRecording(false);
+                };
+
+                recognition.onerror = (event) => {
+                    console.error("Speech error", event.error);
+                    setIsRecording(false);
+                    setStatus('idle');
+                    if(event.error === 'not-allowed') {
+                        alert("Vui lòng cấp quyền sử dụng Micro cho trang web để luyện phát âm.");
+                    }
+                };
+
+                recognition.onend = () => {
+                    setIsRecording(false);
+                };
+
+                recognition.start();
+            };
+
+            useEffect(() => {
+                if (status !== 'idle') {
+                    const timer = setTimeout(() => setStatus('idle'), 3000);
+                    return () => clearTimeout(timer);
+                }
+            }, [status]);
+
+            return (
+                <div className="relative flex flex-col items-center">
+                    <button 
+                        onClick={startRecording}
+                        disabled={isRecording}
+                        className={`rounded-full p-2 shadow-md btn-press flex items-center justify-center transition-all duration-300
+                            ${isRecording ? 'bg-red-500 animate-pulse text-white shadow-[0_0_15px_rgba(239,68,68,0.7)]' : 
+                              status === 'correct' ? 'bg-green-500 text-white' :
+                              status === 'wrong' ? 'bg-orange-500 text-white' :
+                              'bg-secondary hover:bg-pink-500 text-white'}
+                            ${className}`}
+                        title="Luyện nói"
+                    >
+                        {isRecording ? '🎙️' : '🎤'}
+                    </button>
+                    
+                    {status !== 'idle' && (
+                        <div className={`absolute bottom-full mb-2 text-xs md:text-sm font-bold px-3 py-1 rounded-lg shadow-md whitespace-nowrap z-20 anim-pop
+                            ${status === 'correct' ? 'bg-green-100 text-green-700 border border-green-300' : 'bg-red-100 text-red-700 border border-red-300'}`}>
+                            {status === 'correct' ? '✨ Chuẩn quá!' : `❌ Bạn nói: "${transcript}"`}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const Confetti = () => {
+            return (
+                <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
+                    {[...Array(50)].map((_, i) => (
+                        <div key={i} 
+                            className="absolute animate-bounce"
+                            style={{
+                                left: `${Math.random() * 100}%`,
+                                top: `-10%`,
+                                animationDuration: `${Math.random() * 3 + 2}s`,
+                                animationDelay: `${Math.random() * 2}s`,
+                                color: ['#146C43', '#E91E63', '#FFD54F', '#4FC3F7'][Math.floor(Math.random() * 4)],
+                                fontSize: `${Math.random() * 20 + 10}px`
+                            }}>
+                            {['⭐', '🎉', '🎊', '🎈'][Math.floor(Math.random() * 4)]}
+                        </div>
+                    ))}
+                </div>
+            );
+        };
+
+        const HomeScreen = ({ setScreen, setGameConfig, stats }) => {
+            return (
+                <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8 pb-24">
+                    {/* Hero */}
+                    <div className="bg-primary text-white rounded-3xl p-6 md:p-10 shadow-card flex flex-col md:flex-row items-center justify-between relative overflow-hidden">
+                        
+                        {/* --- LOGO MS CHIEM ENGLISH --- */}
+                        <div className="absolute top-4 right-4 md:top-6 md:right-6 bg-black/25 backdrop-blur-md rounded-2xl p-3 md:p-4 flex flex-col items-end border border-white/20 shadow-xl z-30 transition-transform hover:scale-105 cursor-default">
+                            <span className="text-white font-extrabold text-lg md:text-xl drop-shadow-md flex items-center gap-2">
+                                <span className="bg-white text-secondary rounded-full w-8 h-8 flex items-center justify-center text-sm shadow-inner">👩‍🏫</span>
+                                Ms Chiem English
+                            </span>
+                            <span className="text-accent font-black text-base md:text-lg drop-shadow-sm flex items-center gap-2 mt-1">
+                                📞 0862.104.116
+                            </span>
+                        </div>
+
+                        <div className="z-10 text-center md:text-left space-y-4 mt-20 md:mt-0">
+                            <h1 className="text-4xl md:text-5xl font-extrabold drop-shadow-md">DAYS & ACTIVITIES</h1>
+                            <p className="text-xl md:text-2xl font-semibold opacity-90">Learn • Play • Practice • Challenge</p>
+                            <button 
+                                onClick={() => setScreen('games')}
+                                className="mt-4 bg-accent text-gray-900 px-8 py-3 rounded-full font-bold text-xl shadow-lg hover:scale-105 transition transform btn-press"
+                            >
+                                Play Now 🎮
+                            </button>
+                        </div>
+                        <div className="text-9xl mt-6 md:mt-0 float-anim z-10 drop-shadow-lg hidden md:block">
+                            🦉
+                        </div>
+                        <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full -mr-16 -mt-16"></div>
+                        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white opacity-10 rounded-full -ml-12 -mb-12"></div>
+                    </div>
+
+                    {/* Stats */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-soft text-center border-b-4 border-accent">
+                            <div className="text-3xl mb-1">⭐</div>
+                            <div className="text-2xl font-bold text-gray-800 dark:text-white">{stats.score}</div>
+                            <div className="text-sm text-gray-500 font-bold uppercase">Best Score</div>
+                        </div>
+                        <div className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-soft text-center border-b-4 border-secondary">
+                            <div className="text-3xl mb-1">🔥</div>
+                            <div className="text-2xl font-bold text-gray-800 dark:text-white">{stats.streak}</div>
+                            <div className="text-sm text-gray-500 font-bold uppercase">Day Streak</div>
+                        </div>
+                        <div className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-soft text-center border-b-4 border-blueish">
+                            <div className="text-3xl mb-1">🎯</div>
+                            <div className="text-2xl font-bold text-gray-800 dark:text-white">{stats.accuracy}%</div>
+                            <div className="text-sm text-gray-500 font-bold uppercase">Accuracy</div>
+                        </div>
+                        <div className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-soft text-center border-b-4 border-primary">
+                            <div className="text-3xl mb-1">🏆</div>
+                            <div className="text-2xl font-bold text-gray-800 dark:text-white">{stats.gamesPlayed}</div>
+                            <div className="text-sm text-gray-500 font-bold uppercase">Games Played</div>
+                        </div>
+                    </div>
+
+                    {/* Topics */}
+                    <div>
+                        <h2 className="text-3xl font-bold mb-6 text-primary dark:text-light drop-shadow-sm flex items-center">
+                            <span className="mr-2">📚</span> Learning Topics
+                        </h2>
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <div 
+                                onClick={() => { setGameConfig({topic: 1}); setScreen('topic'); }}
+                                className="bg-gradient-to-br from-blue-100 to-blue-200 dark:from-blue-900 dark:to-blue-800 rounded-3xl p-6 shadow-card cursor-pointer hover:shadow-lg transition transform hover:-translate-y-1 btn-press border-2 border-transparent hover:border-blueish"
+                            >
+                                <div className="text-6xl mb-4">📅</div>
+                                <h3 className="text-2xl font-bold text-gray-800 dark:text-white mb-2">Topic 1: Days of the Week</h3>
+                                <p className="text-gray-600 dark:text-gray-300 font-semibold">Monday to Sunday. What day is it today?</p>
+                            </div>
+                            <div 
+                                onClick={() => { setGameConfig({topic: 2}); setScreen('topic'); }}
+                                className="bg-gradient-to-br from-pink-100 to-pink-200 dark:from-pink-900 dark:to-pink-800 rounded-3xl p-6 shadow-card cursor-pointer hover:shadow-lg transition transform hover:-translate-y-1 btn-press border-2 border-transparent hover:border-secondary"
+                            >
+                                <div className="text-6xl mb-4">⚽</div>
+                                <h3 className="text-2xl font-bold text-gray-800 dark:text-white mb-2">Topic 2: Activities</h3>
+                                <p className="text-gray-600 dark:text-gray-300 font-semibold">Play football, do housework, go swimming...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TopicScreen = ({ topicId, setScreen, settings }) => {
+            const topicVocab = VOCABULARY.filter(v => v.topic === topicId);
+            const topicSentences = SENTENCES.filter(s => s.topic === topicId);
+            const title = topicId === 1 ? "Days of the Week" : "Activities";
+
+            return (
+                <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-8 pb-24 anim-pop">
+                    <div className="flex items-center justify-between mb-6">
+                        <button onClick={() => setScreen('home')} className="bg-white dark:bg-darkcard p-3 rounded-full shadow-soft btn-press text-primary">
+                            ⬅️ Back
+                        </button>
+                        <h2 className="text-3xl md:text-4xl font-extrabold text-primary dark:text-light text-center">{title}</h2>
+                        <div className="w-12"></div>
+                    </div>
+
+                    <div className="space-y-6">
+                        <h3 className="text-2xl font-bold text-secondary border-b-4 border-secondary inline-block pb-1">Vocabulary</h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                            {topicVocab.map(v => (
+                                <div key={v.id} className="bg-white dark:bg-darkcard rounded-2xl p-4 shadow-soft flex flex-col items-center text-center border-2 border-transparent hover:border-accent transition group">
+                                    <div className="text-6xl mb-3 group-hover:scale-110 transition">{v.icon}</div>
+                                    <div className="text-xl font-bold text-gray-800 dark:text-white mb-1">{v.en}</div>
+                                    <div className="text-md text-gray-500 mb-4">{v.vi}</div>
+                                    
+                                    <div className="flex space-x-3 mt-auto">
+                                        <AudioButton text={v.en} settings={settings} className="w-12 h-12 text-xl" />
+                                        <PronunciationButton targetText={v.en} settings={settings} className="w-12 h-12 text-xl" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="space-y-6 mt-8">
+                        <h3 className="text-2xl font-bold text-blueish border-b-4 border-blueish inline-block pb-1">Sentence Patterns</h3>
+                        <div className="space-y-4">
+                            {topicSentences.map(s => (
+                                <div key={s.id} className="bg-white dark:bg-darkcard rounded-2xl p-6 shadow-soft flex items-center justify-between border-l-8 border-primary">
+                                    <div className="flex items-center space-x-4">
+                                        <div className="text-4xl hidden sm:block">{s.icon}</div>
+                                        <div>
+                                            <div className="text-xl md:text-2xl font-bold text-gray-800 dark:text-white">{s.en}</div>
+                                            <div className="text-lg text-gray-500">{s.vi}</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex space-x-2 md:space-x-3">
+                                        <AudioButton text={s.en} settings={settings} className="w-12 h-12 md:w-14 md:h-14 text-xl md:text-2xl" />
+                                        <PronunciationButton targetText={s.en} settings={settings} className="w-12 h-12 md:w-14 md:h-14 text-xl md:text-2xl" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const GamesListScreen = ({ setScreen, setGameConfig }) => {
+            return (
+                <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-8 pb-24 anim-pop">
+                    <div className="flex items-center mb-6">
+                        <button onClick={() => setScreen('home')} className="bg-white dark:bg-darkcard p-3 rounded-full shadow-soft btn-press text-primary mr-4">
+                            ⬅️ Back
+                        </button>
+                        <h2 className="text-3xl md:text-4xl font-extrabold text-primary dark:text-light">Select a Game</h2>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                        {GAMES.map(game => (
+                            <div 
+                                key={game.id}
+                                onClick={() => {
+                                    setGameConfig({ gameType: game.type, title: game.name, icon: game.icon });
+                                    setScreen('game');
+                                }}
+                                className={`${game.color} text-white rounded-3xl p-6 shadow-card cursor-pointer hover:scale-105 transition transform btn-press flex flex-col items-center text-center`}
+                            >
+                                <div className="text-6xl mb-4 bg-white/20 rounded-full w-24 h-24 flex items-center justify-center">{game.icon}</div>
+                                <h3 className="text-xl font-bold leading-tight">{game.name}</h3>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const MemoryGame = ({ onComplete, settings }) => {
+            const [cards, setCards] = useState([]);
+            const [flipped, setFlipped] = useState([]);
+            const [solved, setSolved] = useState([]);
+            const [moves, setMoves] = useState(0);
+
+            useEffect(() => {
+                const selected = shuffle(VOCABULARY).slice(0, 6);
+                let deck = [];
+                selected.forEach(v => {
+                    deck.push({ id: `${v.id}_en`, content: v.en, matchId: v.id, type: 'text' });
+                    deck.push({ id: `${v.id}_ic`, content: v.icon, matchId: v.id, type: 'icon' });
+                });
+                setCards(shuffle(deck));
+            }, []);
+
+            const handleCardClick = (index) => {
+                if (flipped.length === 2 || flipped.includes(index) || solved.includes(index)) return;
+                
+                playSFX('click', settings);
+                const newFlipped = [...flipped, index];
+                setFlipped(newFlipped);
+
+                if (newFlipped.length === 2) {
+                    setMoves(m => m + 1);
+                    const matchId1 = cards[newFlipped[0]].matchId;
+                    const matchId2 = cards[newFlipped[1]].matchId;
+                    
+                    if (matchId1 === matchId2) {
+                        playSFX('correct', settings);
+                        setSolved([...solved, ...newFlipped]);
+                        setFlipped([]);
+                        if (solved.length + 2 === cards.length) {
+                            setTimeout(() => onComplete(moves * 10, true), 1000);
+                        }
+                    } else {
+                        playSFX('wrong', settings);
+                        setTimeout(() => setFlipped([]), 1000);
+                    }
+                }
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-[60vh] w-full">
+                    <div className="mb-4 text-2xl font-bold text-primary bg-white px-6 py-2 rounded-full shadow-soft">Moves: {moves}</div>
+                    <div className="grid grid-cols-3 md:grid-cols-4 gap-4 w-full max-w-2xl">
+                        {cards.map((card, idx) => {
+                            const isFlipped = flipped.includes(idx) || solved.includes(idx);
+                            return (
+                                <div 
+                                    key={card.id} 
+                                    onClick={() => handleCardClick(idx)}
+                                    className="relative w-full aspect-square perspective cursor-pointer"
+                                >
+                                    <div className={`w-full h-full absolute transition-transform duration-500 preserve-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
+                                        <div className="absolute w-full h-full bg-accent rounded-xl shadow-soft backface-hidden flex items-center justify-center text-4xl border-4 border-white">
+                                            ❓
+                                        </div>
+                                        <div className="absolute w-full h-full bg-white rounded-xl shadow-soft backface-hidden rotate-y-180 flex items-center justify-center border-4 border-primary text-center p-2">
+                                            {card.type === 'icon' ? 
+                                                <span className="text-6xl">{card.content}</span> : 
+                                                <span className="text-xl md:text-2xl font-bold">{card.content}</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        const QuizEngine = ({ gameConfig, onComplete, settings }) => {
+            const [questions, setQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [lives, setLives] = useState(3);
+            const [animState, setAnimState] = useState('idle'); 
+            const [orderSelected, setOrderSelected] = useState([]);
+            const [orderAvailable, setOrderAvailable] = useState([]);
+
+            useEffect(() => {
+                setQuestions(shuffle(QUESTION_BANK).slice(0, 10));
+            }, []);
+
+            useEffect(() => {
+                if (questions.length > 0 && questions[currentIndex]?.type === 'sentence_order') {
+                    setOrderAvailable([...questions[currentIndex].choices]);
+                    setOrderSelected([]);
+                }
+            }, [currentIndex, questions]);
+
+            if (questions.length === 0) return <div className="text-center p-10 text-2xl">Loading...</div>;
+
+            const q = questions[currentIndex];
+
+            const handleAnswer = (answer) => {
+                if (animState !== 'idle') return;
+
+                const isCorrect = typeof answer === 'string' 
+                    ? answer === q.correctAnswer 
+                    : orderSelected.join(' ') === q.correctAnswer;
+
+                if (isCorrect) {
+                    playSFX('correct', settings);
+                    setScore(s => s + 100);
+                    setAnimState('correct');
+                } else {
+                    playSFX('wrong', settings);
+                    setLives(l => l - 1);
+                    setAnimState('wrong');
+                }
+
+                setTimeout(() => {
+                    setAnimState('idle');
+                    if (lives <= 1 && !isCorrect) {
+                        onComplete(score, false); 
+                    } else if (currentIndex < questions.length - 1) {
+                        setCurrentIndex(c => c + 1);
+                    } else {
+                        onComplete(score + (isCorrect ? 100 : 0), true); 
+                    }
+                }, 1500);
+            };
+
+            const handleOrderClickAvailable = (word, idx) => {
+                setOrderAvailable(prev => prev.filter((_, i) => i !== idx));
+                setOrderSelected(prev => [...prev, word]);
+            };
+
+            const handleOrderClickSelected = (word, idx) => {
+                setOrderSelected(prev => prev.filter((_, i) => i !== idx));
+                setOrderAvailable(prev => [...prev, word]);
+            };
+
+            const renderGameVisual = () => {
+                const isC = animState === 'correct';
+                const isW = animState === 'wrong';
+
+                let bgClass = "bg-white dark:bg-darkcard";
+                let visual = null;
+
+                switch(gameConfig.title) {
+                    case 'Bowling':
+                        visual = (
+                            <div className="flex justify-between items-center w-full max-w-md h-32 relative border-b-4 border-gray-300">
+                                <div className={`text-6xl transition-transform duration-1000 ${isC || isW ? 'translate-x-64' : ''}`}>🎳</div>
+                                <div className="text-6xl absolute right-0 bottom-0">
+                                    {isC ? <span className="anim-pop">💥</span> : <span>🎳🎳</span>}
+                                </div>
+                            </div>
+                        );
+                        break;
+                    case 'Football Match':
+                        visual = (
+                            <div className="flex justify-between items-center w-full max-w-md h-32 relative bg-green-500 rounded-lg border-2 border-white p-2">
+                                <div className={`text-4xl transition-all duration-1000 z-10 ${isC ? 'translate-x-64 scale-50' : isW ? 'translate-x-32 -translate-y-10' : ''}`}>⚽</div>
+                                <div className="text-6xl absolute right-2 bottom-2">🥅</div>
+                                {isW && <div className="text-5xl absolute right-10 bottom-2 z-20 anim-pop">🧤</div>}
+                            </div>
+                        );
+                        break;
+                    case 'Golf Adventure':
+                        visual = (
+                            <div className="flex justify-between items-center w-full max-w-md h-32 relative bg-green-400 rounded-lg p-2 border-b-8 border-green-600">
+                                <div className="text-5xl absolute left-0 bottom-2">🏌️‍♂️</div>
+                                <div className={`text-2xl absolute left-10 bottom-2 transition-transform duration-1000 ${isC ? 'translate-x-64 translate-y-2' : isW ? 'translate-x-32 -translate-y-16' : ''}`}>⚪</div>
+                                <div className="text-5xl absolute right-4 bottom-2">⛳</div>
+                            </div>
+                        );
+                        break;
+                    case 'Save the Forest':
+                        visual = (
+                            <div className="flex justify-around items-center w-full max-w-md h-32 relative bg-green-100 rounded-lg p-2">
+                                <div className="text-5xl">{isW ? '🔥' : '🌲'}</div>
+                                <div className="text-6xl">{isC ? '🌳' : '🌲'}</div>
+                                <div className="text-5xl">{isW ? '🪵' : '🌲'}</div>
+                                {isC && <div className="absolute top-0 text-4xl anim-pop">🦜</div>}
+                            </div>
+                        );
+                        break;
+                    default:
+                        visual = (
+                            <div className="text-8xl flex items-center justify-center">
+                                {isC ? <span className="anim-pop">⭐</span> : isW ? <span className="anim-shake">❌</span> : <span className="animate-bounce-slight">{gameConfig.icon}</span>}
+                            </div>
+                        );
+                }
+
+                return (
+                    <div className={`w-full flex justify-center items-center py-6 rounded-2xl shadow-inner-soft mb-6 overflow-hidden ${bgClass}`}>
+                        {visual}
+                    </div>
+                );
+            };
+
+            return (
+                <div className="w-full max-w-3xl mx-auto flex flex-col items-center space-y-4">
+                    <div className="w-full flex justify-between items-center bg-white dark:bg-darkcard p-4 rounded-2xl shadow-soft">
+                        <div className="flex space-x-1 text-2xl">
+                            {[...Array(3)].map((_, i) => (
+                                <span key={i}>{i < lives ? '❤️' : '🖤'}</span>
+                            ))}
+                        </div>
+                        <div className="text-2xl font-bold text-primary dark:text-accent">Q: {currentIndex + 1}/{questions.length}</div>
+                        <div className="text-2xl font-bold text-accent bg-gray-800 text-white px-4 py-1 rounded-full">{score}</div>
+                    </div>
+
+                    <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+                        <div 
+                            className="h-full bg-primary transition-all duration-500" 
+                            style={{width: `${(currentIndex / questions.length) * 100}%`}}
+                        ></div>
+                    </div>
+
+                    {renderGameVisual()}
+
+                    <div className={`w-full bg-white dark:bg-darkcard rounded-3xl p-6 shadow-card text-center transition ${animState === 'wrong' ? 'anim-shake border-2 border-red-500' : animState === 'correct' ? 'border-2 border-green-500' : 'border-2 border-transparent'}`}>
+                        
+                        {q.type === 'listening' ? (
+                            <div className="mb-6 flex flex-col items-center">
+                                <button 
+                                    onClick={() => { playAudio(q.audio, settings); playSFX('click', settings); }}
+                                    className="bg-blueish text-white w-24 h-24 rounded-full text-5xl flex items-center justify-center shadow-lg hover:scale-110 transition btn-press animate-bounce-slight"
+                                >
+                                    🔊
+                                </button>
+                                <p className="mt-4 text-xl font-bold text-gray-500">{q.question}</p>
+                            </div>
+                        ) : (
+                            <div className="mb-6 flex flex-col items-center">
+                                {q.image && <div className="text-7xl mb-4">{q.image}</div>}
+                                <h2 className="text-3xl md:text-4xl font-bold text-gray-800 dark:text-white mb-2">{q.question}</h2>
+                                {q.translation && <p className="text-lg text-gray-500 font-semibold">{q.translation}</p>}
+                                <button onClick={() => playAudio(q.audio, settings)} className="mt-2 text-blueish text-2xl hover:scale-110 transition">🔊</button>
+                            </div>
+                        )}
+
+                        {q.type === 'sentence_order' ? (
+                            <div className="space-y-6">
+                                <div className="min-h-[60px] bg-gray-100 dark:bg-gray-800 rounded-xl p-3 flex flex-wrap gap-2 justify-center items-center border-2 border-dashed border-gray-300">
+                                    {orderSelected.map((word, idx) => (
+                                        <button 
+                                            key={`sel-${idx}`} 
+                                            onClick={() => handleOrderClickSelected(word, idx)}
+                                            className="bg-primary text-white px-4 py-2 rounded-lg font-bold shadow-md hover:-translate-y-1 transition"
+                                        >
+                                            {word}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="flex flex-wrap gap-2 justify-center">
+                                    {orderAvailable.map((word, idx) => (
+                                        <button 
+                                            key={`avail-${idx}`} 
+                                            onClick={() => handleOrderClickAvailable(word, idx)}
+                                            className="bg-white dark:bg-gray-700 text-gray-800 dark:text-white border-2 border-gray-200 dark:border-gray-600 px-4 py-2 rounded-lg font-bold shadow-sm hover:border-primary transition"
+                                        >
+                                            {word}
+                                        </button>
+                                    ))}
+                                </div>
+                                {orderAvailable.length === 0 && (
+                                    <button 
+                                        onClick={() => handleAnswer(orderSelected.join(' '))}
+                                        className="mt-4 w-full bg-accent text-gray-900 font-bold text-xl py-3 rounded-xl shadow-md hover:scale-105 transition"
+                                    >
+                                        Check Answer ✅
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {q.choices.map((choice, idx) => (
+                                    <button 
+                                        key={idx}
+                                        onClick={() => handleAnswer(choice)}
+                                        disabled={animState !== 'idle'}
+                                        className={`p-4 text-xl font-bold rounded-2xl shadow-md transition transform btn-press
+                                            ${animState !== 'idle' ? 'opacity-50 cursor-not-allowed' : 'hover:-translate-y-1'}
+                                            ${animState === 'correct' && choice === q.correctAnswer ? 'bg-green-500 text-white' : ''}
+                                            ${animState === 'wrong' && choice !== q.correctAnswer ? 'bg-red-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700'}
+                                        `}
+                                    >
+                                        {choice}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const GameWrapperScreen = ({ gameConfig, setScreen, settings, updateStats }) => {
+            const handleComplete = (score, isWin) => {
+                updateStats(score, isWin);
+                setScreen('result', { score, isWin, title: gameConfig.title });
+            };
+
+            return (
+                <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-4 pb-24 h-full flex flex-col">
+                    <div className="flex items-center justify-between mb-2">
+                        <button onClick={() => setScreen('games')} className="bg-white dark:bg-darkcard p-3 rounded-full shadow-soft btn-press text-primary z-10">
+                            ⬅️ Exit Game
+                        </button>
+                        <h2 className="text-2xl md:text-3xl font-extrabold text-primary dark:text-light flex items-center">
+                            <span className="mr-2">{gameConfig.icon}</span> {gameConfig.title}
+                        </h2>
+                        <div className="w-12"></div>
+                    </div>
+
+                    <div className="flex-1 flex justify-center items-center">
+                        {gameConfig.gameType === 'memory' ? (
+                            <MemoryGame onComplete={handleComplete} settings={settings} />
+                        ) : (
+                            <QuizEngine gameConfig={gameConfig} onComplete={handleComplete} settings={settings} />
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const ResultScreen = ({ resultData, setScreen, playSFX }) => {
+            useEffect(() => {
+                if (resultData.isWin) playSFX('correct'); 
+            }, []);
+
+            return (
+                <div className="p-4 flex flex-col items-center justify-center min-h-[80vh] anim-pop relative">
+                    {resultData.isWin && <Confetti />}
+                    
+                    <div className="bg-white dark:bg-darkcard rounded-3xl p-8 shadow-card max-w-md w-full text-center z-10">
+                        <div className="text-8xl mb-4">
+                            {resultData.isWin ? '🏆' : '💔'}
+                        </div>
+                        <h2 className={`text-4xl font-extrabold mb-2 ${resultData.isWin ? 'text-primary' : 'text-secondary'}`}>
+                            {resultData.isWin ? 'Excellent!' : 'Game Over'}
+                        </h2>
+                        <p className="text-xl text-gray-600 dark:text-gray-300 mb-6">{resultData.title}</p>
+                        
+                        <div className="bg-gray-100 dark:bg-gray-800 rounded-2xl p-6 mb-8">
+                            <div className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-1">Final Score</div>
+                            <div className="text-6xl font-black text-accent drop-shadow-sm">{resultData.score}</div>
+                            
+                            <div className="flex justify-center space-x-2 mt-4 text-3xl">
+                                {resultData.isWin ? (
+                                    <><span>⭐</span><span>⭐</span><span>⭐</span></>
+                                ) : (
+                                    <><span>⭐</span><span className="opacity-30">⭐</span><span className="opacity-30">⭐</span></>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="space-y-4">
+                            <button 
+                                onClick={() => setScreen('game')}
+                                className="w-full bg-primary text-white py-4 rounded-full font-bold text-xl shadow-md hover:scale-105 transition btn-press"
+                            >
+                                Play Again 🔄
+                            </button>
+                            <button 
+                                onClick={() => setScreen('games')}
+                                className="w-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white py-4 rounded-full font-bold text-xl shadow-md hover:scale-105 transition btn-press"
+                            >
+                                Choose Another Game
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SettingsScreen = ({ settings, setSettings, setScreen }) => {
+            return (
+                <div className="p-4 md:p-8 max-w-2xl mx-auto space-y-8 pb-24 anim-pop">
+                    <div className="flex items-center mb-6">
+                        <button onClick={() => setScreen('home')} className="bg-white dark:bg-darkcard p-3 rounded-full shadow-soft btn-press text-primary mr-4">
+                            ⬅️ Back
+                        </button>
+                        <h2 className="text-3xl md:text-4xl font-extrabold text-primary dark:text-light">Settings ⚙️</h2>
+                    </div>
+
+                    <div className="bg-white dark:bg-darkcard rounded-3xl p-6 shadow-card space-y-6">
+                        
+                        <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-4">
+                            <div>
+                                <h3 className="text-xl font-bold text-gray-800 dark:text-white">Dark Mode</h3>
+                                <p className="text-gray-500 text-sm">Switch to dark theme</p>
+                            </div>
+                            <button 
+                                onClick={() => setSettings({...settings, darkMode: !settings.darkMode})}
+                                className={`w-16 h-8 rounded-full flex items-center transition-colors duration-300 focus:outline-none ${settings.darkMode ? 'bg-primary' : 'bg-gray-300'}`}
+                            >
+                                <div className={`w-6 h-6 rounded-full bg-white shadow-md transform transition-transform duration-300 ${settings.darkMode ? 'translate-x-9' : 'translate-x-1'}`}></div>
+                            </button>
+                        </div>
+
+                        <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-4">
+                            <div>
+                                <h3 className="text-xl font-bold text-gray-800 dark:text-white">Sound Effects</h3>
+                                <p className="text-gray-500 text-sm">Button clicks and game sounds</p>
+                            </div>
+                            <button 
+                                onClick={() => setSettings({...settings, soundEffects: !settings.soundEffects})}
+                                className={`w-16 h-8 rounded-full flex items-center transition-colors duration-300 focus:outline-none ${settings.soundEffects ? 'bg-primary' : 'bg-gray-300'}`}
+                            >
+                                <div className={`w-6 h-6 rounded-full bg-white shadow-md transform transition-transform duration-300 ${settings.soundEffects ? 'translate-x-9' : 'translate-x-1'}`}></div>
+                            </button>
+                        </div>
+
+                        <div className="pt-2">
+                            <h3 className="text-xl font-bold text-gray-800 dark:text-white mb-4">Voice Settings (British English)</h3>
+                            
+                            <div className="mb-4">
+                                <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-2">Speed: {settings.voiceSpeed}x</label>
+                                <input 
+                                    type="range" min="0.5" max="1.5" step="0.1" 
+                                    value={settings.voiceSpeed}
+                                    onChange={(e) => setSettings({...settings, voiceSpeed: parseFloat(e.target.value)})}
+                                    className="w-full accent-primary"
+                                />
+                            </div>
+
+                            <div className="mb-6">
+                                <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-2">Pitch: {settings.voicePitch}</label>
+                                <input 
+                                    type="range" min="0.5" max="2" step="0.1" 
+                                    value={settings.voicePitch}
+                                    onChange={(e) => setSettings({...settings, voicePitch: parseFloat(e.target.value)})}
+                                    className="w-full accent-primary"
+                                />
+                            </div>
+
+                            <button 
+                                onClick={() => playAudio("Hello! This is how I sound.", settings)}
+                                className="w-full bg-blueish text-white py-3 rounded-xl font-bold shadow-md hover:bg-blue-400 transition"
+                            >
+                                Test Voice 🔊
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [currentScreen, setCurrentScreen] = useState('home'); 
+            const [gameConfig, setGameConfig] = useState(null);
+            const [resultData, setResultData] = useState(null);
+            
+            const [settings, setSettings] = useState({
+                darkMode: false,
+                soundEffects: true,
+                voiceSpeed: 0.9,
+                voicePitch: 1.2
+            });
+
+            const [stats, setStats] = useState({
+                score: 0,
+                streak: 3,
+                accuracy: 85,
+                gamesPlayed: 12
+            });
+
+            useEffect(() => {
+                if (settings.darkMode) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            }, [settings.darkMode]);
+
+            const updateStats = (newScore, isWin) => {
+                setStats(prev => ({
+                    ...prev,
+                    score: prev.score + newScore > prev.score ? prev.score + newScore : prev.score,
+                    gamesPlayed: prev.gamesPlayed + 1,
+                    accuracy: isWin ? Math.min(100, prev.accuracy + 1) : Math.max(0, prev.accuracy - 1),
+                    streak: isWin ? prev.streak + 1 : 0
+                }));
+            };
+
+            const navigate = (screen, data = null) => {
+                playSFX('click', settings);
+                if (data && screen === 'result') setResultData(data);
+                setCurrentScreen(screen);
+            };
+
+            return (
+                <div className="min-h-screen relative font-sans text-gray-800 dark:text-gray-100 transition-colors duration-300">
+                    
+                    {currentScreen !== 'game' && (
+                        <nav className="sticky top-0 z-50 glass-panel shadow-sm px-4 md:px-8 py-3 flex justify-between items-center">
+                            <div 
+                                onClick={() => navigate('home')} 
+                                className="flex items-center space-x-2 cursor-pointer group"
+                            >
+                                <div className="w-10 h-10 bg-primary text-white rounded-xl flex items-center justify-center text-xl font-bold group-hover:rotate-12 transition">
+                                    E
+                                </div>
+                                <span className="text-xl font-extrabold text-primary dark:text-white hidden sm:block tracking-wide">Explorer</span>
+                            </div>
+                            
+                            <div className="flex items-center space-x-4">
+                                <div className="bg-accent/20 text-yellow-600 dark:text-yellow-400 px-3 py-1 rounded-full font-bold flex items-center shadow-inner-soft">
+                                    ⭐ {stats.score}
+                                </div>
+                                <button onClick={() => navigate('settings')} className="text-2xl hover:rotate-45 transition btn-press p-2">
+                                    ⚙️
+                                </button>
+                                <div className="w-10 h-10 rounded-full bg-gray-200 border-2 border-primary overflow-hidden">
+                                    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23FFD54F'/><circle cx='35' cy='40' r='8' fill='%23333'/><circle cx='65' cy='40' r='8' fill='%23333'/><path d='M 30 70 Q 50 85 70 70' stroke='%23333' stroke-width='6' fill='none' stroke-linecap='round'/></svg>" alt="Avatar" />
+                                </div>
+                            </div>
+                        </nav>
+                    )}
+
+                    <main className="w-full min-h-[calc(100vh-70px)]">
+                        {currentScreen === 'home' && <HomeScreen setScreen={navigate} setGameConfig={setGameConfig} stats={stats} />}
+                        {currentScreen === 'topic' && <TopicScreen topicId={gameConfig.topic} setScreen={navigate} settings={settings} />}
+                        {currentScreen === 'games' && <GamesListScreen setScreen={navigate} setGameConfig={setGameConfig} />}
+                        {currentScreen === 'game' && <GameWrapperScreen gameConfig={gameConfig} setScreen={navigate} settings={settings} updateStats={updateStats} />}
+                        {currentScreen === 'result' && <ResultScreen resultData={resultData} setScreen={navigate} playSFX={(t) => playSFX(t, settings)} />}
+                        {currentScreen === 'settings' && <SettingsScreen settings={settings} setSettings={setSettings} setScreen={navigate} />}
+                    </main>
+
+                    {currentScreen !== 'game' && currentScreen !== 'result' && (
+                        <div className="md:hidden fixed bottom-0 w-full glass-panel border-t border-gray-200 dark:border-gray-800 flex justify-around p-3 pb-safe z-50 shadow-[0_-5px_15px_rgba(0,0,0,0.05)]">
+                            <button onClick={() => navigate('home')} className={`flex flex-col items-center p-2 rounded-xl transition ${currentScreen === 'home' ? 'text-primary scale-110' : 'text-gray-400'}`}>
+                                <span className="text-2xl mb-1">🏠</span>
+                                <span className="text-xs font-bold">Home</span>
+                            </button>
+                            <button onClick={() => navigate('games')} className={`flex flex-col items-center p-2 rounded-xl transition ${currentScreen === 'games' ? 'text-primary scale-110' : 'text-gray-400'}`}>
+                                <span className="text-2xl mb-1">🎮</span>
+                                <span className="text-xs font-bold">Games</span>
+                            </button>
+                            <button onClick={() => navigate('settings')} className={`flex flex-col items-center p-2 rounded-xl transition ${currentScreen === 'settings' ? 'text-primary scale-110' : 'text-gray-400'}`}>
+                                <span className="text-2xl mb-1">⚙️</span>
+                                <span className="text-xs font-bold">Settings</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
